@@ -8,7 +8,25 @@ from flask import Flask, jsonify, render_template, request
 
 from storage import MirrorError, MirrorVolume
 
-DATA_DIR = os.environ.get("DATA_DIR", "/data")
+
+def _resolve_data_dir() -> str:
+    data_dir = os.environ.get("DATA_DIR")
+    if data_dir:
+        return data_dir
+
+    # 容器中 Dockerfile/compose 会显式设置 DATA_DIR=/data。
+    # 未设置环境变量且无权创建 /data 时（例如普通用户跑测试），回退到项目内 data/。
+    try:
+        os.makedirs("/data", exist_ok=True)
+        with open(os.path.join("/data", ".write-test"), "wb"):
+            pass
+        os.remove(os.path.join("/data", ".write-test"))
+        return "/data"
+    except OSError:
+        return os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
+
+DATA_DIR = _resolve_data_dir()
 
 app = Flask(__name__)
 volume = MirrorVolume(DATA_DIR)
@@ -74,4 +92,4 @@ def _as_int(value) -> int:
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5000, threaded=True)

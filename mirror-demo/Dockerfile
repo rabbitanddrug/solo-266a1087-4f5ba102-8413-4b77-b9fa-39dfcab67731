@@ -6,10 +6,12 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
+# Compose 的构建上下文是 mirror-demo/，依赖清单位于 app/。
+COPY app/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+# 将 app/ 内容放到 /app，保证 python app.py 能找到同目录 storage.py 和 templates/。
+COPY app/ ./
 
 RUN mkdir -p /data
 VOLUME ["/data"]
